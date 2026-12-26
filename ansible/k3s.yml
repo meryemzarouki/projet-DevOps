@@ -1,0 +1,84 @@
+---
+- name: Swap
+  hosts: all
+  become: true
+  tasks:
+    - name: Créer et activer le swap
+      ansible.builtin.shell: |
+        fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+      args:
+        creates: /swapfile
+    - name: Garder le swap après redémarrage
+      ansible.builtin.lineinfile:
+        path: /etc/fstab
+        line: "/swapfile none swap sw 0 0"
+
+- name: Serveur k3s
+  hosts: master
+  become: true
+  tasks:
+    - name: Créer le dossier de configuration
+      ansible.builtin.file:
+        path: /etc/rancher/k3s
+        state: directory
+        mode: "0755"
+    - name: Alléger k3s
+      ansible.builtin.copy:
+        dest: /etc/rancher/k3s/config.yaml
+        content: |
+          disable:
+            - traefik
+            - metrics-server
+        mode: "0600"
+    - name: Installer le serveur
+      ansible.builtin.shell: curl -sfL https://get.k3s.io | INSTALL_K3S_EXEC="server --tls-san {{ ansible_host }}" sh -
+      args:
+        creates: /usr/local/bin/k3s
+    - name: Lire le token
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: token
+      no_log: true
+
+- name: Agent k3s
+  hosts: worker
+  become: true
+  tasks:
+    - name: Installer l'agent
+      ansible.builtin.shell: curl -sfL https://get.k3s.io | sh -
+      args:
+        creates: /usr/local/bin/k3s
+      environment:
+        K3S_URL: "https://{{ hostvars['devops-master'].private_ip }}:6443"
+        K3S_TOKEN: "{{ hostvars['devops-master'].token.content | b64decode | trim }}"
+      no_log: true
+
+- name: Vérification
+  hosts: master
+  become: true
+  tasks:
+    - name: Attendre les 2 nœuds Ready
+      ansible.builtin.command: k3s kubectl get nodes
+      register: nodes
+      until: nodes.stdout_lines[1:] | length == 2 and 'NotReady' not in nodes.stdout
+      retries: 20
+      delay: 10
+      changed_when: false
+    - ansible.builtin.debug:
+        var: nodes.stdout_lines
+
+- name: Docker
+  hosts: all
+  become: true
+  serial: 1
+  tasks:
+    - name: Installer Docker
+      ansible.builtin.apt:
+        name: docker.io
+        state: present
+        update_cache: true
+    - name: Démarrer Docker
+      ansible.builtin.service:
+        name: docker
+        state: started
+        enabled: true
