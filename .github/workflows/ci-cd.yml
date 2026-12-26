@@ -38,3 +38,14 @@ jobs:
           tags: |
             ghcr.io/meryemzarouki/projet-devops:latest
             ghcr.io/meryemzarouki/projet-devops:${{ github.sha }}
+
+
+  deploy:
+    needs: docker
+    if: github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: self-hosted
+    steps:
+      - uses: actions/checkout@v5
+      - run: kubectl apply -f k8s/
+      - run: kubectl set image deployment/flask-api flask-api=ghcr.io/meryemzarouki/projet-devops:${{ github.sha }}
+      - run: kubectl rollout status deployment/flask-api --timeout=120s
