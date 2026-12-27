@@ -46,6 +46,6 @@ jobs:
     runs-on: self-hosted
     steps:
       - uses: actions/checkout@v5
-      - run: kubectl apply -f k8s/
+      - run: kubectl apply -f k8s/deployment.yaml -f k8s/service.yaml
       - run: kubectl set image deployment/flask-api flask-api=ghcr.io/meryemzarouki/projet-devops:${{ github.sha }}
       - run: kubectl rollout status deployment/flask-api --timeout=120s
