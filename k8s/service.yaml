@@ -4,6 +4,7 @@ metadata:
   name: flask-api
 spec:
   type: NodePort
+  sessionAffinity: ClientIP
   selector:
     app: flask-api
   ports:
