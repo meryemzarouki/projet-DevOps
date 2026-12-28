@@ -1,0 +1,19 @@
+aws_region    = "eu-north-1"
+instance_type = "t3.micro"
+
+vpc_id    = "vpc-EXAMPLE"
+subnet_id = "subnet-EXAMPLE"
+
+my_ip_cidr = "192.0.2.10/32"
+
+ssh_allowed_cidrs = [
+  "192.0.2.20/32",
+  "192.0.2.30/32",
+  "198.51.100.0/24",
+  "192.0.2.40/32"
+]
+
+kubernetes_allowed_cidrs = [
+  "192.0.2.20/32",
+  "192.0.2.30/32"
+]
