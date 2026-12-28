@@ -1,0 +1,29 @@
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+.terraform.tfstate.lock.info
+
+# Variables privées
+*.tfvars
+*.tfvars.json
+
+# Plans Terraform
+*.tfplan
+tfplan
+
+# Sauvegardes
+*.backup
+*.backup-*
+*.bak
+
+# Clés SSH et identifiants
+.ssh/
+*.pem
+*.key
+*.pub
+devops-key*
+id_rsa*
+id_ed25519*
+.aws/
+.env
